@@ -1,21 +1,31 @@
 # T3-Sidebar
 
-<img src="assets/sidebar.png" alt="T3-Sidebar with private chat details covered" width="400">
+A searchable sidebar for Paseo, with project filters and Working, Snoozed, and Settled chats. This fork adds scheduled chat reminders and a touch layout for Paseo's iOS and Android clients. It is not an extension for T3 Code.
 
-A sidebar for Paseo with chat search, project filtering, working chats, and a settled shelf.
+## Install 1.2.0
 
-## What's new in 1.1.0
+Requires Paseo 0.18.1 or later. Install on a Paseo daemon your desktop and phone connect to:
 
-- Right-click a chat to open its context menu; left-click to open the chat.
-- Settle or restore a chat, copy its workspace path, and manage workspace names, pins, labels, and archiving from the menu.
-- Removed the sidebar divider lines for a cleaner layout.
+```sh
+paseo plugin install git:XDwanj/paseo-T3-Sidebar --ref v1.2.0
+```
 
-Install from this repository with `paseo plugin install git:safouane2de-del/paseo-T3-Sidebar`, then select T3-Sidebar in Settings > Sidebar.
+In each client, open **Settings → Sidebar → Sidebar view → T3-Sidebar**. On a phone, open the normal Paseo sidebar. No separate mobile app or sideloading is required. If you already installed upstream T3-Sidebar on that daemon, the source has the same plugin ID: switch its source rather than installing two copies with the same ID. Your existing Settled flags are stored on the owning hosts and are not removed when switching sources.
 
-The checkmark settles a chat. Restore it from the Settled section. The project and overall counts reflect settled chats.
+## Use reminders
 
-On desktop, right-click a chat for actions including settling, copying its workspace path, renaming or pinning its workspace, editing workspace labels, and archiving its workspace. Workspace actions affect all chats in that workspace. Left-click opens the chat.
+Right-click a chat on desktop or long-press it on mobile, then choose **Snooze thread**. Choose a preset or enter a local date and time as `YYYY-MM-DD HH:mm`. It moves to **Snoozed** without marking the chat Settled. Use **Wake now** or **Reschedule reminder** to change it early. At the deadline it returns under **Working** with **Reminder due** until dismissed or settled. A reminder does not pause or resume the underlying agent.
 
-Requires Paseo 0.18.1 or later. The desktop navigation menu uses Paseo desktop web controls. The sidebar stores settlement in agent metadata on the originating host. It reads project, workspace and agent data from connected hosts.
+The deadline and settled flag are stored in the chat's metadata on its owning Paseo host. Devices connected to the same host see the same deadline, including after a restart. An overdue reminder surfaces when the sidebar is next open; this version does not send OS-level push notifications when the app is closed.
 
-The provider and Paseo logo assets are from Paseo and are covered by LICENSE.paseo. The initial sidebar design was informed by bb-plugin-t3sidebar, whose license is included in LICENSE.upstream.
+## Development
+
+With Node.js 22.18 or later:
+
+```sh
+npm ci
+npm test
+npm run typecheck
+```
+
+This fork retains the original project and asset licenses. Refer to LICENSE.paseo and LICENSE.upstream.

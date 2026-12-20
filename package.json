@@ -1,7 +1,8 @@
 {
   "name": "paseo-thread-inbox",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "@getpaseo/plugin": "0.18.1",
@@ -10,11 +11,11 @@
     "react-native": "0.81.5",
     "typescript": "~5.9.3"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A searchable inbox sidebar for Paseo chats",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/safouane2de-del/paseo-T3-Sidebar.git"
+    "url": "git+https://github.com/XDwanj/paseo-T3-Sidebar.git"
   },
   "files": [
     "paseo-plugin.json",
@@ -24,5 +25,6 @@
     "LICENSE.paseo",
     "LICENSE.upstream",
     "assets/"
-  ]
+  ],
+  "type": "module"
 }
