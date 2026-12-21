@@ -152,11 +152,15 @@ function ThreadCard({ reference, workspace, shelf, pending, change, setSnooze, v
     </Pressable>
     <Modal transparent visible={menuOpen} animationType="fade" onRequestClose={() => setMenuOpen(false)}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.menuBackdrop}>
-        <View style={s.menuShade} pointerEvents="none" />
+        {compact && <View style={s.menuShade} pointerEvents="none" />}
         <Pressable accessibilityRole="button" accessibilityLabel="Close chat menu" onPress={() => setMenuOpen(false)} style={s.menuDismiss} />
-        <View accessibilityViewIsModal style={[s.menu, compact && s.compactMenu, !compact ? { position: "absolute", left: menuPosition.left, top: menuPosition.top } : null, { backgroundColor: colors.surface2, borderColor: colors.border }]}>
+        <View accessibilityViewIsModal style={[s.menu, compact && s.compactMenu, !compact && menuPage === "snooze" && s.desktopSnoozeMenu, !compact ? { position: "absolute", left: menuPosition.left, top: menuPosition.top } : null, { backgroundColor: colors.surface2, borderColor: colors.border }]}>
           <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
           {menuPage === "main" && <>
+            <Pressable accessibilityRole="button" style={s.menuItem} disabled={pending}
+              onPress={() => { setMenuOpen(false); change(reference, !settled, title); }}>
+              <Text style={{ color: colors.foreground }}>{settled ? "Restore thread" : "Settle thread"}</Text>
+            </Pressable>
             {!settled && <>
               <Pressable accessibilityRole="button" style={[s.menuItem, compact && s.touch]} disabled={pending || menuBusy}
                 onPress={() => {
@@ -170,10 +174,6 @@ function ThreadCard({ reference, workspace, shelf, pending, change, setSnooze, v
                 <Text style={{ color: colors.foreground }}>{snoozed ? "Wake now" : "Dismiss reminder"}</Text>
               </Pressable>}
             </>}
-            <Pressable accessibilityRole="button" style={s.menuItem} disabled={pending}
-              onPress={() => { setMenuOpen(false); change(reference, !settled, title); }}>
-              <Text style={{ color: colors.foreground }}>{settled ? "Restore thread" : "Settle thread"}</Text>
-            </Pressable>
             <Pressable accessibilityRole="button" style={s.menuItem} disabled={menuBusy} onPress={async () => {
               setMenuBusy(true); setMenuError("");
               try { await copyText(item.directory); setMenuOpen(false); }
@@ -341,7 +341,7 @@ function Inbox(view: Props) {
   const [picker, setPicker] = React.useState(false);
   const [projectSearch, setProjectSearch] = React.useState("");
   const [workingOpen, setWorkingOpen] = React.useState(true);
-  const [settledOpen, setSettledOpen] = React.useState(!compact);
+  const [settledOpen, setSettledOpen] = React.useState(true);
   const [snoozedOpen, setSnoozedOpen] = React.useState(false);
   const [now, setNow] = React.useState(Date.now);
   const [snoozePending, setSnoozePending] = React.useState<ReadonlySet<string>>(new Set());
@@ -369,8 +369,9 @@ function Inbox(view: Props) {
   const shelves = useAgents({
     where: agent => !agent.background
       && (!query || (agent.title || "Untitled thread").toLowerCase().includes(query))
-      && (selectedProject ? projectByWorkspace.get(agent.workspace.key) === selectedProject.key :
-        isSettled(agent.ref.key, agent.metadata?.[settledKey]) || projectByWorkspace.has(agent.workspace.key)),
+      && (isSettled(agent.ref.key, agent.metadata?.[settledKey]) ||
+        (projectByWorkspace.has(agent.workspace.key) &&
+          (!selectedProject || projectByWorkspace.get(agent.workspace.key) === selectedProject.key))),
     orderBy: (left, right) => {
       const pinOrder = Number(pinnedKeys.has(right.workspace.key)) - Number(pinnedKeys.has(left.workspace.key));
       return pinOrder || right.createdAt.localeCompare(left.createdAt);
@@ -542,28 +543,28 @@ function Inbox(view: Props) {
         </Text>}
       </ScrollView>
     </View>}
-    {!!error && <Text accessibilityRole="alert" style={[s.message, { color: colors.statusDanger }]}>{error}</Text>}
     <ScrollView style={s.grow} contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
-      {workingCount > 0 && <>
-        <ShelfButton label={dueCount ? "Working · " + dueCount + " due" : "Working"} count={workingCount} open={workingOpen} toggle={() => setWorkingOpen(open => !open)} view={view} />
-        {workingOpen && <>{rows("due")}{rows("working")}</>}
-      </>}
       {rows("inbox")}
-      {query && shelves.length === 0 && <Text style={[s.message, { color: colors.foregroundMuted }]}>No matching chats</Text>}
-      {snoozedCount > 0 && <>
-        <ShelfButton label="Snoozed" count={snoozedCount} open={snoozedOpen} toggle={() => setSnoozedOpen(open => !open)} view={view} />
-        {snoozedOpen && rows("snoozed")}
-      </>}
-      <ShelfButton label="Settled" count={settledCount} open={settledOpen} toggle={() => setSettledOpen(open => !open)} view={view} />
-      {settledOpen && <>
-        {(selectedProject ? [selectedProject] : projects).map(project => <SettledProject key={project.key} project={project}
-          chats={chatsByProject.get(project.key) ?? []} colors={colors} searching={query !== ""}
-          renderChat={reference => renderChat(reference, "settled")} />)}
-        {!selectedProject && otherSettledChats.map(reference => renderChat(reference, "settled"))}
-        {projects.length === 0 && settledCount === 0 &&
-          <Text style={[s.message, { color: colors.foregroundMuted }]}>No projects yet</Text>}
-      </>}
+      {query && shelves.length === 0 ? <Text style={[s.message, { color: colors.foregroundMuted }]}>No matching chats</Text> : null}
     </ScrollView>
+    {!!error && <Text accessibilityRole="alert" style={[s.message, { color: colors.statusDanger }]}>{error}</Text>}
+    {workingCount > 0 && <>
+      <ShelfButton label={dueCount ? "Working · " + dueCount + " due" : "Working"} count={workingCount} open={workingOpen} toggle={() => setWorkingOpen(open => !open)} view={view} />
+      {workingOpen && <ScrollView style={s.drawer} contentContainerStyle={s.list}>{rows("due")}{rows("working")}</ScrollView>}
+    </>}
+    {snoozedCount > 0 && <>
+      <ShelfButton label="Snoozed" count={snoozedCount} open={snoozedOpen} toggle={() => setSnoozedOpen(open => !open)} view={view} />
+      {snoozedOpen && <ScrollView style={s.drawer} contentContainerStyle={s.list}>{rows("snoozed")}</ScrollView>}
+    </>}
+    <ShelfButton label="Settled" count={settledCount} open={settledOpen} toggle={() => setSettledOpen(open => !open)} view={view} />
+    {settledOpen && <ScrollView style={s.drawer} contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
+      {projects.map(project => <SettledProject key={project.key} project={project}
+        chats={chatsByProject.get(project.key) ?? []} colors={colors} searching={query !== ""}
+        renderChat={reference => renderChat(reference, "settled")} />)}
+      {otherSettledChats.map(reference => renderChat(reference, "settled"))}
+      {projects.length === 0 && settledCount === 0 &&
+        <Text style={[s.message, { color: colors.foregroundMuted }]}>No projects yet</Text>}
+    </ScrollView>}
   </View>;
 }
 
@@ -576,7 +577,8 @@ const s = StyleSheet.create({
   touch: { minHeight: 44 },
   touchIcon: { width: 44, height: 44 },
   touchAction: { width: 44, height: 44 },
-  menu: { width: 216, maxHeight: "85%", alignSelf: "center", borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingVertical: 6 },
+  menu: { width: 216, alignSelf: "center", borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingVertical: 6 },
+  desktopSnoozeMenu: { maxHeight: "85%" },
   menuHeading: { paddingHorizontal: 16, paddingVertical: 8, fontSize: 12 },
   menuItem: { minHeight: 32, justifyContent: "center", paddingHorizontal: 16 },
   menuInput: { minHeight: 38, marginHorizontal: 16, paddingHorizontal: 8, borderWidth: 1, borderRadius: 6 },
@@ -604,6 +606,7 @@ const s = StyleSheet.create({
   action: { position: "absolute", right: 2, top: 2, width: 30, height: 30, alignItems: "center", justifyContent: "center" },
   toggle: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
   label: { fontSize: 12, fontWeight: "500" },
+  drawer: { flexGrow: 0, maxHeight: "40%" },
   message: { padding: 8, fontSize: 12 },
 });
 
