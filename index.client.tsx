@@ -1,7 +1,7 @@
 import * as React from "react";
 import { ActivityIndicator, AppState, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import {
-  useAgent, useAgents, useHosts, usePaseo, useProject, useProjects, useWorkspace, useWorkspaces,
+  useAgent, useAgents, useHosts, usePaseo, useProject, useProjects, useSettings, useWorkspace, useWorkspaces,
   type AgentRef, type PluginClientContext, type PluginSidebarViewProps, type ProjectRef, type WorkspaceRef,
 } from "@getpaseo/plugin/client";
 import { Icon, copyText } from "@getpaseo/plugin/client/ui";
@@ -9,6 +9,8 @@ import { dockNavigation, openAddProject, openNewChat, closeSidebar, navigateHist
 import { paseoLogo } from "./client/paseo-logo";
 import { providerIcons } from "./client/provider-icons";
 import { localDateTime, parseFutureLocalDateTime, snoozeDeadline, snoozeKey, snoozeState, tomorrowAtNine } from "./client/snooze";
+
+import { sidebarPreferences } from "./client/sidebar-preferences";
 
 const settledKey = "thread-inbox.settled";
 type Props = PluginSidebarViewProps;
@@ -317,12 +319,12 @@ function SettledProject({ project, chats, renderChat, colors, searching }: {
   </View>;
 }
 
-function ShelfButton({ label, count, open, toggle, view }: {
-  label: string; count: number; open: boolean; toggle: () => void; view: Props;
+function ShelfButton({ label, count, open, toggle, view, disabled }: {
+  label: string; count: number; open: boolean; toggle: () => void; view: Props; disabled?: boolean;
 }) {
   const { colors } = view.theme;
   return <Pressable accessibilityRole="button" accessibilityLabel={label + ", " + count}
-    accessibilityState={{ expanded: open }} onPress={toggle}
+    accessibilityState={{ expanded: open, disabled }} disabled={disabled} onPress={toggle}
     style={[s.toggle, { minHeight: view.layout.compact ? 44 : 36, borderColor: colors.border }]}>
     <Text style={[s.label, s.grow, { color: colors.foregroundMuted }]}>{label}</Text>
     <Text style={[s.label, { color: colors.foregroundMuted }]}>{count}</Text>
@@ -341,7 +343,28 @@ function Inbox(view: Props) {
   const [picker, setPicker] = React.useState(false);
   const [projectSearch, setProjectSearch] = React.useState("");
   const [workingOpen, setWorkingOpen] = React.useState(true);
-  const [settledOpen, setSettledOpen] = React.useState(true);
+  const settledSettings = useSettings(sidebarPreferences);
+  const settledOpen = settledSettings.status === "ready" && settledSettings.values.settledOpen;
+  const settledSavePending = React.useRef(false);
+  const [settledError, setSettledError] = React.useState("");
+  const toggleSettled = async () => {
+    if (settledSettings.status !== "ready") {
+      await settledSettings.reload();
+      return;
+    }
+    if (settledSettings.saving || settledSavePending.current) return;
+    settledSavePending.current = true;
+    setSettledError("");
+    try {
+      const saved = await settledSettings.save({ settledOpen: !settledOpen }, settledSettings.revision);
+      if (!saved) {
+        setSettledError("Could not save Settled state. Try again.");
+        await settledSettings.reload();
+      }
+    } finally {
+      settledSavePending.current = false;
+    }
+  };
   const [snoozedOpen, setSnoozedOpen] = React.useState(false);
   const [now, setNow] = React.useState(Date.now);
   const [snoozePending, setSnoozePending] = React.useState<ReadonlySet<string>>(new Set());
@@ -556,7 +579,13 @@ function Inbox(view: Props) {
       <ShelfButton label="Snoozed" count={snoozedCount} open={snoozedOpen} toggle={() => setSnoozedOpen(open => !open)} view={view} />
       {snoozedOpen && <ScrollView style={s.drawer} contentContainerStyle={s.list}>{rows("snoozed")}</ScrollView>}
     </>}
-    <ShelfButton label="Settled" count={settledCount} open={settledOpen} toggle={() => setSettledOpen(open => !open)} view={view} />
+    <ShelfButton label="Settled" count={settledCount} open={settledOpen}
+      disabled={settledSettings.status === "loading" || settledSettings.saving}
+      toggle={() => void toggleSettled()} view={view} />
+    {(settledError || settledSettings.status === "invalid" || settledSettings.status === "error") &&
+      <Text accessibilityRole="alert" style={[s.message, { color: colors.statusDanger }]}>
+        {settledError || "Could not load Settled state. Tap Settled to retry."}
+      </Text>}
     {settledOpen && <ScrollView style={s.drawer} contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
       {projects.map(project => <SettledProject key={project.key} project={project}
         chats={chatsByProject.get(project.key) ?? []} colors={colors} searching={query !== ""}

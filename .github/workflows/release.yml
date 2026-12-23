@@ -1,4 +1,4 @@
-name: Publish T3-Sidebar 1.2.1
+name: Publish T3-Sidebar 1.2.2
 on:
   push:
     branches: [main]
@@ -8,11 +8,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: t3-sidebar-v1.2.1-release
+  group: t3-sidebar-v1.2.2-release
 
 jobs:
   verify:
-    if: github.repository == 'XDwanj/paseo-T3-Sidebar' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release-v1.2.1]'))
+    if: github.repository == 'XDwanj/paseo-T3-Sidebar' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release-v1.2.2]'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +25,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run typecheck
-      - run: test "$(node -p 'require("./package.json").version')" = '1.2.1'
+      - run: test "$(node -p 'require("./package.json").version')" = '1.2.2'
   publish:
     needs: verify
     runs-on: ubuntu-latest
@@ -35,14 +35,14 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Publish v1.2.1
+      - name: Publish v1.2.2
         run: |
-          if gh release view v1.2.1 >/dev/null 2>&1; then
+          if gh release view v1.2.2 >/dev/null 2>&1; then
             echo 'The release already exists; leaving it untouched.'
             exit 0
           fi
-          if gh api repos/"$GH_REPO"/git/ref/tags/v1.2.1 >/dev/null 2>&1; then
+          if gh api repos/"$GH_REPO"/git/ref/tags/v1.2.2 >/dev/null 2>&1; then
             echo 'The tag exists without a release; stopping rather than using an unverified target.'
             exit 1
           fi
-          gh release create v1.2.1 --target "$GITHUB_SHA" --title 'T3-Sidebar 1.2.1' --notes 'Restores the upstream sidebar section order, expanded Settled default, and project-filter behavior on desktop and mobile, while retaining mobile touch support and in-sidebar snooze reminders. Requires Paseo 0.18.1 or later.'
+          gh release create v1.2.2 --target "$GITHUB_SHA" --title 'T3-Sidebar 1.2.2' --notes 'Settled starts collapsed on first use and remembers the last manually selected state on each device. Working order, project filtering, mobile support and reminders are unchanged. Requires Paseo 0.18.1 or later.'

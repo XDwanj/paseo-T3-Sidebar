@@ -2,15 +2,17 @@
 
 A searchable sidebar for Paseo, with project filters and Working, Snoozed, and Settled chats. This fork adds scheduled chat reminders and a touch layout for Paseo's iOS and Android clients. It is not an extension for T3 Code.
 
-## Install 1.2.1
+## Install 1.2.2
 
 Requires Paseo 0.18.1 or later. Install on a Paseo daemon your desktop and phone connect to:
 
 ```sh
-paseo plugin install git:XDwanj/paseo-T3-Sidebar --ref v1.2.1
+paseo plugin install git:XDwanj/paseo-T3-Sidebar --ref v1.2.2
 ```
 
 In each client, open **Settings → Sidebar → Sidebar view → T3-Sidebar**. On a phone, open the normal Paseo sidebar. No separate mobile app or sideloading is required. If you already installed upstream T3-Sidebar on that daemon, the source has the same plugin ID: switch its source rather than installing two copies with the same ID. Your existing Settled flags are stored on the owning hosts and are not removed when switching sources.
+
+Settled is collapsed on first use. Each device remembers its last manually expanded/collapsed state across sidebar and app reopen.
 
 ## Use reminders
 
