@@ -6,5 +6,5 @@ export const sidebarPreferences = defineSettings({
   id: "sidebar-display",
   scope: "device",
   version: 1,
-  schema: z.object({ settledOpen: z.boolean().default(false) }),
+  schema: z.object({ settledOpen: z.boolean().default(false), collapsedGroups: z.record(z.string(), z.boolean()).default({}) }),
 });
